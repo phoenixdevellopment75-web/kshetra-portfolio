@@ -1,15 +1,52 @@
 // ==========================================================================
-// TYPOGRAPHIC LOADING SCREEN CONTROLLER
+// TYPOGRAPHIC WORD ROTATOR & DOUBLE-CURTAIN LOADER
 // ==========================================================================
 const loadingScreen = document.getElementById('loadingScreen');
+const loaderCurtain = document.getElementById('loaderCurtain');
 const loadingPercentage = document.getElementById('loadingPercentage');
 const loadingBar = document.getElementById('loadingBar');
+const loadingWord = document.getElementById('loadingWord');
+
+// Defining keywords for the rotation sequence
+const actionWords = [
+  { maxProgress: 18, word: "INITIATING" },
+  { maxProgress: 36, word: "PRECISION" },
+  { maxProgress: 54, word: "ARTISTRY" },
+  { maxProgress: 72, word: "BALANCE" },
+  { maxProgress: 90, word: "SPEED" },
+  { maxProgress: 99, word: "CHAMPION" },
+  { maxProgress: 100, word: "KSHETRA SIVAKOTI" }
+];
+
+let lastWord = "";
+
+const updateLoadingWord = (progress) => {
+  const matching = actionWords.find(item => progress <= item.maxProgress);
+  const currentWord = matching ? matching.word : actionWords[actionWords.length - 1].word;
+  
+  if (currentWord !== lastWord) {
+    lastWord = currentWord;
+    
+    // Smooth text transition
+    loadingWord.style.opacity = 0;
+    loadingWord.style.transform = 'translateY(10px)';
+    
+    setTimeout(() => {
+      loadingWord.innerText = currentWord;
+      loadingWord.style.opacity = 1;
+      loadingWord.style.transform = 'translateY(0)';
+    }, 100);
+  }
+};
 
 const runLoader = () => {
   let progress = 0;
-  const duration = 1500; // 1.5 seconds loading time
-  const intervalTime = 15;
+  const duration = 2000; // 2 seconds total loading duration
+  const intervalTime = 16; // ~60fps step
   const increment = 100 / (duration / intervalTime);
+
+  // Setup transitions on loadingWord
+  loadingWord.style.transition = 'opacity 0.1s ease, transform 0.1s ease';
 
   const timer = setInterval(() => {
     progress += increment;
@@ -17,35 +54,78 @@ const runLoader = () => {
       progress = 100;
       clearInterval(timer);
       
-      // Update displays to 100%
       loadingPercentage.innerText = "100";
       loadingBar.style.width = "100%";
+      updateLoadingWord(100);
       
-      // Trigger slide-up reveal animation
+      // Staggered double-curtain reveal trigger
       setTimeout(() => {
         loadingScreen.classList.add('loaded');
+        loaderCurtain.classList.add('loaded');
         
-        // Remove overlay from accessibility tree and DOM flow once off-screen
         setTimeout(() => {
           loadingScreen.style.display = 'none';
+          loaderCurtain.style.display = 'none';
           
-          // Trigger entry transitions for visible hero fold elements
+          // Trigger entry transitions for hero section
           const heroReveal = document.querySelector('.hero-section');
           if (heroReveal) {
             heroReveal.classList.add('reveal-active');
           }
-        }, 800);
-      }, 300);
+        }, 1000);
+      }, 400);
     } else {
       const displayVal = Math.floor(progress).toString().padStart(2, '0');
       loadingPercentage.innerText = displayVal;
       loadingBar.style.width = `${progress}%`;
+      updateLoadingWord(progress);
     }
   }, intervalTime);
 };
 
-// Run loader once the DOM content is ready
 document.addEventListener('DOMContentLoaded', runLoader);
+
+// ==========================================================================
+// INTERACTIVE PAGE SCROLL PROGRESS
+// ==========================================================================
+const scrollProgress = document.getElementById('scrollProgress');
+
+window.addEventListener('scroll', () => {
+  const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+  const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+  const scrolled = height > 0 ? (winScroll / height) * 100 : 0;
+  scrollProgress.style.width = `${scrolled}%`;
+});
+
+// ==========================================================================
+// HERO IMAGE MOUSE-MOVE PARALLAX TILT
+// ==========================================================================
+const heroImageWrapper = document.getElementById('heroImageWrapper');
+const cardImage = heroImageWrapper ? heroImageWrapper.querySelector('.image-border-effect') : null;
+
+if (heroImageWrapper && cardImage) {
+  heroImageWrapper.addEventListener('mousemove', (e) => {
+    if (window.innerWidth > 860) {
+      const rect = heroImageWrapper.getBoundingClientRect();
+      const x = e.clientX - rect.left; // Mouse position X within element
+      const y = e.clientY - rect.top;  // Mouse position Y within element
+      
+      const centerX = rect.width / 2;
+      const centerY = rect.height / 2;
+      
+      // Calculate rotation offset (-8deg to +8deg)
+      const rotateX = ((centerY - y) / centerY) * 8;
+      const rotateY = ((x - centerX) / centerX) * 8;
+      
+      cardImage.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.02)`;
+    }
+  });
+
+  heroImageWrapper.addEventListener('mouseleave', () => {
+    // Smooth reset
+    cardImage.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
+  });
+}
 
 // ==========================================================================
 // MOBILE MENU NAVIGATION
@@ -77,7 +157,7 @@ const revealOptions = {
 
 const observer = new IntersectionObserver((entries) => {
   entries.forEach(entry => {
-    // Reveal section on scroll (exclude hero section, which is triggered by the loader)
+    // Reveal section on scroll (exclude hero, which has loading transitions)
     if (entry.isIntersecting && entry.target.classList.contains('section-reveal') && entry.target.id !== 'about') {
       entry.target.classList.add('reveal-active');
     }
@@ -110,7 +190,7 @@ let statsAnimated = false;
 const animateStats = () => {
   stats.forEach(stat => {
     const target = parseInt(stat.getAttribute('data-target'), 10);
-    const speed = 1500; // Animation duration in ms
+    const speed = 1500;
     let current = 0;
     
     let suffix = '';

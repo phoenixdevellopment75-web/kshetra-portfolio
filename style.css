@@ -115,9 +115,26 @@ a {
 }
 
 /* ==========================================================================
-   LOADING SCREEN OVERLAY
+   SCROLL PROGRESS BAR
    ========================================================================== */
 
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background-color: var(--accent);
+  z-index: 1001;
+  width: 0%;
+  transition: width 0.1s ease-out;
+  will-change: width;
+}
+
+/* ==========================================================================
+   DOUBLE-CURTAIN REVEAL LOADING OVERLAY
+   ========================================================================== */
+
+/* Main Loader Panel (Cream Top) */
 .loading-screen {
   position: fixed;
   inset: 0;
@@ -134,6 +151,22 @@ a {
   transform: translateY(-100%);
 }
 
+/* Staggered Back Panel (Light Blue Curtain) */
+.loader-curtain {
+  position: fixed;
+  inset: 0;
+  background-color: var(--accent);
+  z-index: 999;
+  transform: translateY(100%);
+  transition: transform 0.8s cubic-bezier(0.85, 0, 0.15, 1);
+  will-change: transform;
+}
+
+.loader-curtain.loaded {
+  transform: translateY(-100%);
+  transition-delay: 0.12s; /* 120ms delay offset */
+}
+
 .loading-content {
   display: flex;
   flex-direction: column;
@@ -143,33 +176,30 @@ a {
   padding: 2rem;
 }
 
-.loading-logo-wrap {
-  text-align: center;
-  margin-bottom: 2rem;
+.loading-word-wrap {
+  overflow: hidden;
+  height: 3.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1.5rem;
 }
 
-.loading-logo {
-  display: block;
+.loading-word {
   font-family: 'Space Grotesk', sans-serif;
   font-weight: 700;
-  font-size: 1.5rem;
-  letter-spacing: 0.08em;
+  font-size: 2.25rem;
+  letter-spacing: -0.02em;
   color: var(--text);
-}
-
-.loading-sub {
-  display: block;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.25em;
-  color: var(--text-muted);
-  margin-top: 0.25rem;
+  text-transform: uppercase;
+  display: inline-block;
+  transition: opacity 0.15s ease-out, transform 0.15s ease-out;
 }
 
 .loading-percentage-wrap {
   display: flex;
   align-items: baseline;
-  margin-bottom: 1.5rem;
+  margin-bottom: 2rem;
 }
 
 .loading-percent {
@@ -334,6 +364,7 @@ a {
   width: 100%;
   max-width: 360px;
   justify-self: center;
+  perspective: 1000px; /* Enable 3D tilt */
 }
 
 .image-border-effect {
@@ -343,6 +374,9 @@ a {
   border: 1px solid var(--border);
   box-shadow: 0 10px 30px var(--shadow);
   background-color: var(--bg-card);
+  transform-style: preserve-3d;
+  transition: transform 0.15s ease-out;
+  will-change: transform;
 }
 
 .hero-image {
@@ -367,6 +401,12 @@ a {
   gap: 0.75rem;
   box-shadow: 0 10px 20px var(--shadow);
   z-index: 2;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.hero-image-wrapper:hover .hero-badge {
+  transform: translateY(-4px) scale(1.03);
 }
 
 .badge-icon {
@@ -428,6 +468,47 @@ a {
 }
 
 /* ==========================================================================
+   INFINITE SCROLLING MARQUEE
+   ========================================================================== */
+
+.marquee-section {
+  padding: 2.25rem 0;
+  border-bottom: 1px solid var(--border);
+  background-color: var(--bg-card);
+  overflow: hidden;
+}
+
+.marquee-wrap {
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.marquee-content {
+  display: flex;
+  white-space: nowrap;
+  animation: marqueeScroll 28s linear infinite;
+  will-change: transform;
+}
+
+.marquee-content span {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  padding-right: 3rem;
+  opacity: 0.85;
+}
+
+@keyframes marqueeScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+/* ==========================================================================
    MY STORY SECTION
    ========================================================================== */
 
@@ -483,6 +564,7 @@ a {
   box-shadow: 0 10px 30px var(--shadow);
   position: relative;
   overflow: hidden;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .ice-badge {
@@ -528,6 +610,12 @@ a {
   color: var(--accent);
 }
 
+.ice-camp-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent);
+  box-shadow: 0 15px 35px var(--shadow);
+}
+
 /* ==========================================================================
    SPECIALTIES / SKILLS SECTION
    ========================================================================== */
@@ -550,7 +638,7 @@ a {
   padding: 2.5rem;
   border-radius: 16px;
   box-shadow: 0 8px 24px var(--shadow);
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .skill-icon-wrap {
@@ -581,8 +669,9 @@ a {
 }
 
 .skill-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-6px) scale(1.01);
   border-color: var(--accent);
+  box-shadow: 0 15px 35px rgba(14, 165, 233, 0.05);
 }
 
 /* ==========================================================================
@@ -630,12 +719,14 @@ a {
   background-color: var(--bg);
   border: 4px solid var(--border);
   z-index: 2;
-  transition: all 0.3s ease;
+  transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.timeline-item:hover .timeline-dot {
+.timeline-item.reveal-active .timeline-dot {
   border-color: var(--accent);
+  transform: scale(1.15);
   background-color: var(--accent-light);
+  box-shadow: 0 0 0 6px rgba(14, 165, 233, 0.15);
 }
 
 .timeline-content {
@@ -702,6 +793,7 @@ a {
   box-shadow: 0 10px 30px var(--shadow);
   display: flex;
   flex-direction: column;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .hobby-icon {
@@ -721,6 +813,12 @@ a {
 .hobby-card p {
   color: var(--text-muted);
   margin-bottom: 2rem;
+}
+
+.hobby-card:hover {
+  transform: translateY(-6px) scale(1.005);
+  border-color: var(--accent);
+  box-shadow: 0 15px 35px var(--shadow);
 }
 
 /* Gaming Console Widget */
